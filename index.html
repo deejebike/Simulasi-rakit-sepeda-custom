@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Simulasi Rakit Sepeda Lipat</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 650px;
+            margin: 30px auto;
+            background: #f8f8f8;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .box {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+        }
+
+        select, input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 8px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        #total {
+            font-size: 24px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+    </style>
+</head>
+
+<body>
+
+<h2>Simulasi Rakit Sepeda Lipat</h2>
+
+<div id="produk-container"></div>
+
+<div id="total">Total: Rp 0</div>
+
+<button onclick="savePDF()">Simpan ke PDF</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js"></script>
+
+<script>
+async function loadProduk() {
+    const res = await fetch("produk.json");
+    const data = await res.json();
+
+    const container = document.getElementById("produk-container");
+
+    Object.keys(data).forEach(kategori => {
+        const box = document.createElement("div");
+        box.className = "box";
+
+        box.innerHTML = `
+            <label><b>${kategori}</b></label>
+
+            <select class="dropdown" data-kategori="${kategori}">
+                <option value="0">-- Pilih Produk --</option>
+            </select>
+
+            <input 
+                type="number" 
+                class="qty" 
+                value="1" 
+                min="1"
+                placeholder="Jumlah"
+            >
+        `;
+
+        container.appendChild(box);
+
+        const select = box.querySelector("select");
+
+        data[kategori].forEach(item => {
+            const opt = document.createElement("option");
+            opt.value = item.harga;
+            opt.textContent = `${item.nama} (Rp ${item.harga.toLocaleString()})`;
+            select.appendChild(opt);
+        });
+    });
+
+    // Event listener untuk dropdown
+    document.querySelectorAll(".dropdown").forEach(s => {
+        s.addEventListener("change", hitungTotal);
+    });
+
+    // Event listener untuk qty
+    document.querySelectorAll(".qty").forEach(q => {
+        q.addEventListener("input", hitungTotal);
+    });
+}
+
+function hitungTotal() {
+    let total = 0;
+
+    document.querySelectorAll(".box").forEach(box => {
+        const dropdown = box.querySelector(".dropdown");
+        const qty = box.querySelector(".qty");
+
+        const harga = parseInt(dropdown.value);
+        const jumlah = parseInt(qty.value);
+
+        if (!isNaN(harga) && !isNaN(jumlah)) {
+            total += harga * jumlah;
+        }
+    });
+
+    document.getElementById("total").innerText = 
+        "Total: Rp " + total.toLocaleString();
+}
+
+function savePDF() {
+    html2pdf().from(document.body).save("Simulasi-Rakit-Sepeda.pdf");
+}
+
+loadProduk();
+</script>
+
+</body>
+</html>
